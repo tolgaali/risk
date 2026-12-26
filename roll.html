@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Risk Zar Atıcı</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #080c14; color: #f1f5f9;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .app { display: flex; gap: 18px; width: 100vw; height: 100vh; padding: 18px; }
+    .panel {
+      background: #121927; border: 1px solid rgba(148,163,184,0.18);
+      border-radius: 18px;
+    }
+    .controls {
+      width: 300px; flex-shrink: 0; padding: 20px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header h1 { font-size: 1.2rem; font-weight: 800; }
+    .sound-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.25);
+      border-radius: 10px; padding: 8px 12px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+    }
+    .pickers { display: flex; flex-direction: column; gap: 20px; }
+    .picker-group { display: flex; flex-direction: column; gap: 8px; }
+    .group-title { display: flex; justify-content: space-between; font-size: 0.9rem; color: #94a3b8; }
+    .dice-pick { display: flex; gap: 8px; }
+    .pick-btn {
+      flex: 1; height: 52px; font-size: 1.25rem; font-weight: 800; border-radius: 12px;
+      border: 1.5px solid rgba(148,163,184,0.22); background: #0f172a; color: #cbd5e1; cursor: pointer;
+    }
+    .pick-btn.active-red { background: #b91c1c; border-color: #fca5a5; color: #fff; }
+    .pick-btn.active-blue { background: #1d4ed8; border-color: #93c5fd; color: #fff; }
+    .roll-btn {
+      width: 100%; height: 66px; font-size: 1.4rem; font-weight: 900; border: none;
+      border-radius: 14px; background: #f59e0b; color: #090d16; cursor: pointer;
+    }
+    .stage { flex: 1; min-width: 0; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .result-hero {
+      flex: 1.25; min-height: 0; border-radius: 16px; background: #172133;
+      border: 1px solid rgba(148,163,184,0.16); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px; padding: 16px;
+    }
+    .result-title { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.18em; color: #94a3b8; }
+    .losses-row { display: flex; gap: 20px; width: 100%; max-width: 720px; }
+    .loss-card {
+      flex: 1; border-radius: 16px; padding: 14px 20px; text-align: center;
+      background: #0b101b; border: 1.5px solid rgba(148,163,184,0.2);
+    }
+    .loss-card.red { border-color: #ef4444; }
+    .loss-card.blue { border-color: #3b82f6; }
+    .loss-label { font-size: 0.85rem; font-weight: 800; margin-bottom: 4px; }
+    .loss-card.red .loss-label { color: #fca5a5; }
+    .loss-card.blue .loss-label { color: #93c5fd; }
+    .loss-value { font-size: 4.2rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .loss-card.red .loss-value { color: #f87171; }
+    .loss-card.blue .loss-value { color: #60a5fa; }
+    .loss-value.zero { color: #64748b; }
+    .pairs-line { font-size: 1.05rem; font-weight: 600; color: #cbd5e1; min-height: 1.4em; }
+    .arena { flex: 0.9; min-height: 0; display: flex; gap: 14px; }
+    .side-box {
+      flex: 1; border-radius: 16px; background: #0d1320;
+      border: 1px solid rgba(148,163,184,0.14); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; padding: 12px;
+    }
+    .side-label { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; }
+    .side-label.red { color: #fca5a5; }
+    .side-label.blue { color: #93c5fd; }
+    .dice-row { display: flex; gap: 16px; align-items: center; justify-content: center; }
+    .die {
+      width: 72px; height: 72px; border-radius: 15px; display: grid;
+      grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+      padding: 10px; gap: 5px;
+    }
+    .die.red { background: #dc2626; border: 1px solid #fca5a5; }
+    .die.blue { background: #2563eb; border: 1px solid #93c5fd; }
+    .die.rolling { animation: shake 0.11s infinite alternate; }
+    @keyframes shake {
+      0% { transform: rotate(-10deg) translateY(-3px); }
+      100% { transform: rotate(10deg) translateY(3px); }
+    }
+    .pip { border-radius: 50%; background: transparent; }
+    .pip.on { background: #ffffff; }
+    .history { height: 36px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; }
+    .hist-chip {
+      flex-shrink: 0; padding: 6px 12px; border-radius: 9px; background: #0f172a;
+      border: 1px solid rgba(148,163,184,0.16); font-size: 0.82rem; color: #94a3b8; white-space: nowrap;
+    }
+    #errBar {
+      position: fixed; bottom: 6px; right: 10px; background: #7f1d1d; color: #fecaca;
+      font-size: 12px; padding: 4px 8px; border-radius: 6px; display: none; z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div id="errBar"></div>
+  <div class="app">
+    <aside class="panel controls">
+      <div class="header">
+        <h1>Risk Zar Atıcı</h1>
+        <button id="soundBtn" class="sound-btn" type="button">Ses: Açık</button>
+      </div>
+      <div class="pickers">
+        <div class="picker-group">
+          <div class="group-title"><span>Saldıran (Kırmızı)</span><strong id="atkCountLabel">3 zar</strong></div>
+          <div class="dice-pick" id="atkPick">
+            <button class="pick-btn" data-v="1" type="button">1</button>
+            <button class="pick-btn" data-v="2" type="button">2</button>
+            <button class="pick-btn active-red" data-v="3" type="button">3</button>
+          </div>
+        </div>
+        <div class="picker-group">
+          <div class="group-title"><span>Savunan (Mavi)</span><strong id="defCountLabel">2 zar</strong></div>
+          <div class="dice-pick" id="defPick">
+            <button class="pick-btn" data-v="1" type="button">1</button>
+            <button class="pick-btn active-blue" data-v="2" type="button">2</button>
+          </div>
+        </div>
+      </div>
+      <button id="rollBtn" class="roll-btn" type="button">ZAR AT</button>
+    </aside>
+
+    <main class="panel stage">
+      <section class="result-hero">
+        <div class="result-title">ATIŞ SONUCU</div>
+        <div class="losses-row">
+          <div class="loss-card red">
+            <div class="loss-label">ATAK KAYBI</div>
+            <div class="loss-value" id="atkLossVal">—</div>
+          </div>
+          <div class="loss-card blue">
+            <div class="loss-label">DEFANS KAYBI</div>
+            <div class="loss-value" id="defLossVal">—</div>
+          </div>
+        </div>
+        <div class="pairs-line" id="pairsText">Zar sayılarını seçip ZAR AT butonuna bas</div>
+      </section>
+
+      <section class="arena">
+        <div class="side-box">
+          <div class="side-label red">ATAK (KIRMIZI)</div>
+          <div class="dice-row" id="atkDice"></div>
+        </div>
+        <div class="side-box">
+          <div class="side-label blue">DEFANS (MAVİ)</div>
+          <div class="dice-row" id="defDice"></div>
+        </div>
+      </section>
+
+      <section class="history" id="history"></section>
+    </main>
+  </div>
+
+  <script>
+    window.onerror = function (msg, src, line) {
+      const bar = document.getElementById("errBar");
+      bar.style.display = "block";
+      bar.textContent = "Hata (" + line + "): " + msg;
+    };
+
+    const PIP_MAP = {
+      1: [4], 2: [0, 8], 3: [0, 4, 8],
+      4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+    };
+    let atkCount = 3, defCount = 2, soundEnabled = true, audioCtx = null;
+    const rollHistory = [];
+
+    const atkDiceEl = document.getElementById("atkDice");
+    const defDiceEl = document.getElementById("defDice");
+    const atkLossValEl = document.getElementById("atkLossVal");
+    const defLossValEl = document.getElementById("defLossVal");
+    const pairsTextEl = document.getElementById("pairsText");
+    const historyEl = document.getElementById("history");
+    const soundBtn = document.getElementById("soundBtn");
+
+    function playDiceSound() {
+      if (!soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+        const now = audioCtx.currentTime;
+        [0, 0.06, 0.13, 0.21, 0.29, 0.36].forEach(function (offset, i) {
+          const len = Math.floor(audioCtx.sampleRate * 0.035);
+          const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let j = 0; j < len; j++) data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (len * 0.35));
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const flt = audioCtx.createBiquadFilter();
+          flt.type = "bandpass";
+          flt.frequency.value = 1100 + (i % 3) * 450;
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.3 - i * 0.025, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.035);
+          src.connect(flt); flt.connect(gain); gain.connect(audioCtx.destination);
+          src.start(now + offset);
+        });
+      } catch (e) {}
+    }
+
+    function dieHtml(value, color, rolling) {
+      const active = PIP_MAP[value] || [];
+      let pips = "";
+      for (let i = 0; i < 9; i++) {
+        pips += '<div class="pip' + (active.indexOf(i) !== -1 ? " on" : "") + '"></div>';
+      }
+      return '<div class="die ' + color + (rolling ? " rolling" : "") + '">' + pips + "</div>";
+    }
+
+    function renderDice(atkVals, defVals, rolling) {
+      atkDiceEl.innerHTML = atkVals.map(function (v) { return dieHtml(v, "red", rolling); }).join("");
+      defDiceEl.innerHTML = defVals.map(function (v) { return dieHtml(v, "blue", rolling); }).join("");
+    }
+
+    function setLossDisplay(el, val) {
+      el.textContent = String(val);
+      el.classList.toggle("zero", val === 0);
+    }
+
+    function randDie() { return Math.floor(Math.random() * 6) + 1; }
+
+    document.querySelectorAll("#atkPick .pick-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        atkCount = Number(btn.getAttribute("data-v"));
+        document.getElementById("atkCountLabel").textContent = atkCount + " zar";
+        document.querySelectorAll("#atkPick .pick-btn").forEach(function (b) {
+          b.classList.toggle("active-red", Number(b.getAttribute("data-v")) === atkCount);
+        });
+        renderDice(Array(atkCount).fill(6), Array(defCount).fill(6), false);
+      });
+    });
+
+    document.querySelectorAll("#defPick .pick-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        defCount = Number(btn.getAttribute("data-v"));
+        document.getElementById("defCountLabel").textContent = defCount + " zar";
+        document.querySelectorAll("#defPick .pick-btn").forEach(function (b) {
+          b.classList.toggle("active-blue", Number(b.getAttribute("data-v")) === defCount);
+        });
+        renderDice(Array(atkCount).fill(6), Array(defCount).fill(6), false);
+      });
+    });
+
+    soundBtn.addEventListener("click", function () {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "Ses: Açık" : "Ses: Kapalı";
+    });
+
+    document.getElementById("rollBtn").addEventListener("click", function () {
+      playDiceSound();
+      const interval = setInterval(function () {
+        renderDice(Array.from({ length: atkCount }, randDie), Array.from({ length: defCount }, randDie), true);
+      }, 75);
+
+      setTimeout(function () {
+        clearInterval(interval);
+        const atk = Array.from({ length: atkCount }, randDie).sort(function (a, b) { return b - a; });
+        const def = Array.from({ length: defCount }, randDie).sort(function (a, b) { return b - a; });
+        renderDice(atk, def, false);
+
+        const pairs = Math.min(atk.length, def.length);
+        let atkLoss = 0, defLoss = 0;
+        const pairNotes = [];
+        for (let i = 0; i < pairs; i++) {
+          if (atk[i] > def[i]) { defLoss++; pairNotes.push(atk[i] + " > " + def[i] + " (Atak)"); }
+          else { atkLoss++; pairNotes.push(atk[i] + " ≤ " + def[i] + " (Defans)"); }
+        }
+        setLossDisplay(atkLossValEl, atkLoss);
+        setLossDisplay(defLossValEl, defLoss);
+        pairsTextEl.textContent = pairNotes.join("  •  ");
+        rollHistory.unshift("A[" + atk.join(",") + "] D[" + def.join(",") + "] → A " + atkLoss + " / D " + defLoss);
+        if (rollHistory.length > 10) rollHistory.pop();
+        historyEl.innerHTML = rollHistory.map(function (item) { return '<div class="hist-chip">' + item + "</div>"; }).join("");
+      }, 420);
+    });
+
+    renderDice([6, 5, 4], [6, 5], false);
+  </script>
+</body>
+</html>
